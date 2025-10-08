@@ -19,20 +19,21 @@ The extension will wrap the paragraph to your configured column width while keep
 
 ## Example
 
+Notice how the Markdown link stays on one line even though it's longer than 80 characters.
+
 **Before:**
 ```markdown
-Static reachability analysis (SRA) helps you [Introduced prioritize remediation of vulnerabilities](https://gitlab.com/groups/gitlab-org/-/epics/14177) prioritize remediation of vulnerabilities in dependencies. SRA identifies which dependencies your application actually uses.
+Aut esse consequatur et facere autem est molestiae autem quo harum quas et quia voluptas. Qui sunt autem ut aliquid corporis ea sunt voluptatem aut cumque quis et veritatis ducimus et eligendi repellat. [Facere autem est molestiae autem quo harum quas et quia](https://long-url-that-must-be-kept-with-the-link-text) quis et veritatis ducimus et eligendi repellat.
 ```
 
 **After (with 80-column wrap):**
 ```markdown
-Static reachability analysis (SRA) helps you
-[Introduced prioritize remediation of vulnerabilities](https://gitlab.com/groups/gitlab-org/-/epics/14177)
-prioritize remediation of vulnerabilities in dependencies. SRA identifies which
-dependencies your application actually uses.
+Aut esse consequatur et facere autem est molestiae autem quo harum quas et quia voluptas. Qui sunt
+autem ut aliquid corporis ea sunt voluptatem aut cumque quis et veritatis ducimus et eligendi
+repellat.
+[Facere autem est molestiae autem quo harum quas et quia](https://long-url-that-must-be-kept-with-the-link-text)
+quis et veritatis ducimus et eligendi repellat.
 ```
-
-Notice how the Markdown link stays on one line even though it's longer than 80 characters.
 
 ## Configuration
 
@@ -48,7 +49,7 @@ You can change this value in your settings to wrap at a different column width.
 
 ## Keyboard shortcut
 
-Default: `Cmd+Shift+\` (Mac) or `Ctrl+Shift+\` (Windows/Linux)
+Default: `Cmd+Shift+]` (Mac) or `Ctrl+Shift+]` (Windows/Linux)
 
 To customize the keyboard shortcut, add this to your `keybindings.json`:
 

@@ -3,6 +3,7 @@
   "displayName": "Markdown Hard Wrap",
   "description": "Hard wrap Markdown paragraphs while preserving link definitions",
   "version": "1.0.0",
+  "icon": "icon.png",
   "engines": {
     "vscode": "^1.85.0"
   },
