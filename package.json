@@ -2,7 +2,7 @@
   "name": "markdown-hardwrap",
   "displayName": "Markdown Hard Wrap",
   "description": "Hard wrap Markdown paragraphs while preserving link definitions",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "engines": {
     "vscode": "^1.85.0"
   },
