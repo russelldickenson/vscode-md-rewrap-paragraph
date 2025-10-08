@@ -12,7 +12,7 @@ Hard wrap Markdown paragraphs to a specific column width while intelligently pre
 ## Usage
 
 1. Place your cursor anywhere in a Markdown paragraph
-2. Press `Cmd+Shift+\` (Mac) or `Ctrl+Shift+\` (Windows/Linux)
+2. Press `Cmd+Shift+]` (Mac) or `Ctrl+Shift+]` (Windows/Linux)
 3. Or use the Command Palette: `Markdown: Hard Wrap Paragraph`
 
 The extension will wrap the paragraph to your configured column width while keeping all Markdown links intact on single lines.

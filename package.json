@@ -2,8 +2,7 @@
   "name": "markdown-hardwrap",
   "displayName": "Markdown Hard Wrap",
   "description": "Hard wrap Markdown paragraphs while preserving link definitions",
-  "version": "1.0.0",
-  "icon": "icon.png",
+  "version": "0.0.1",
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -24,8 +23,8 @@
     "keybindings": [
       {
         "command": "markdown-hardwrap.wrapParagraph",
-        "key": "ctrl+alt+w",
-        "mac": "cmd+alt+w",
+        "key": "ctrl+shift+]",
+        "mac": "cmd+shift+]",
         "when": "editorTextFocus && editorLangId == markdown"
       }
     ]
@@ -37,11 +36,6 @@
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src --ext ts"
   },
-  "repository": {
-    "type": "git",
-    "url": "https://gitlab.com/russelldickenson/rewrap-paragraph"
-  },
-  "license": "GPL-3.0-or-later",
   "devDependencies": {
     "@types/vscode": "^1.85.0",
     "@types/node": "20.x",
@@ -49,5 +43,10 @@
     "@typescript-eslint/parser": "^6.15.0",
     "eslint": "^8.56.0",
     "typescript": "^5.3.3"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://gitlab.com/russelldickenson/rewrap-paragraph"
+  },
+  "license": "GPL-3.0-or-later"
 }
