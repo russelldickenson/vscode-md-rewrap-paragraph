@@ -73,10 +73,10 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 
 ## Release notes
 
-### 0.0.1
+### 1.0.0
 
 Initial release with support for hard wrapping Markdown paragraphs while preserving link definitions.
 
 ## License
 
-MIT
+GPL v3 or later.
