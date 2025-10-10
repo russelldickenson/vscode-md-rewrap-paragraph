@@ -1,6 +1,6 @@
 {
   "name": "markdown-rewrap-paragraph",
-  "displayName": "Markdown ReWrap Paragraph",
+  "displayName": "Markdown Rewrap Paragraph",
   "description": "Rewrap Markdown paragraphs to a specific column width by adding line breaks.",
   "version": "1.0.0",
   "icon": "icon.png",
@@ -47,7 +47,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://gitlab.com/russelldickenson/rewrap-paragraph"
+    "url": "https://gitlab.com/russelldickenson/markdown-rewrap-paragraph"
   },
   "license": "GPL-3.0-or-later"
 }
