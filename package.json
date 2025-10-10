@@ -2,7 +2,7 @@
   "name": "markdown-rewrap-paragraph",
   "displayName": "Markdown Rewrap Paragraph",
   "description": "Rewrap Markdown paragraphs to a specific column width by adding line breaks.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "icon": "icon.png",
   "engines": {
     "vscode": "^1.85.0"

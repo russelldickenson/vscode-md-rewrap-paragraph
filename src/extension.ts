@@ -98,6 +98,18 @@ function detectIndentation(text: string): IndentInfo {
         };
     }
 
+    // Check for bullet point pattern: optional whitespace + (* or -) + space
+    const bulletMatch = text.match(/^(\s*)([*-]\s)/);
+
+    if (bulletMatch) {
+        const leadingWhitespace = bulletMatch[1];
+
+        return {
+            firstLineIndent: leadingWhitespace,
+            subsequentIndent: leadingWhitespace + '  ' // 2 additional spaces for bullet continuation
+        };
+    }
+
     // Regular indentation: just preserve leading whitespace
     const leadingWhitespaceMatch = text.match(/^(\s*)/);
     const indent = leadingWhitespaceMatch ? leadingWhitespaceMatch[1] : '';
@@ -191,12 +203,12 @@ function findLinkEnd(text: string, start: number): number {
 }
 
 function wrapText(text: string, wrapColumn: number): string {
-    // Split text into lines to check if we have multiple numbered list items
+    // Split text into lines to check if we have multiple list items
     const lines = text.split('\n');
 
-    // Check if we have multiple numbered list items
-    const numberedListPattern = /^\s*\d+\.\s/;
-    const hasMultipleListItems = lines.filter(line => numberedListPattern.test(line)).length > 1;
+    // Check if we have multiple list items (numbered or bulleted)
+    const listItemPattern = /^\s*(\d+\.|-|\*)\s/;
+    const hasMultipleListItems = lines.filter(line => listItemPattern.test(line)).length > 1;
 
     if (hasMultipleListItems) {
         // Process each list item separately
@@ -204,7 +216,7 @@ function wrapText(text: string, wrapColumn: number): string {
         let currentItem = '';
 
         for (const line of lines) {
-            if (numberedListPattern.test(line)) {
+            if (listItemPattern.test(line)) {
                 // This is a new list item
                 if (currentItem) {
                     // Wrap the previous item
