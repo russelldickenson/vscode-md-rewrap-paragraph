@@ -1,6 +1,6 @@
-# Markdown Hard Wrap
+# Rewrap Paragraphs in Markdown
 
-Hard wrap Markdown paragraphs to a specific column width while intelligently preserving Markdown link definitions.
+Rewrap Markdown paragraphs to a specific column width by adding line breaks.
 
 ## Features
 
@@ -8,6 +8,10 @@ Hard wrap Markdown paragraphs to a specific column width while intelligently pre
 - **Preserves Markdown links** - Links like `[text](url)` are never split across lines, even if they exceed the wrap column
 - **Markdown-only** - Only activates for Markdown files
 - **Smart paragraph detection** - Automatically detects the paragraph at your cursor position
+- **Preserves indentation**
+  - All lines in the rewrapped paragraph are indented to match the first
+  line's indentation.
+  - Numbered steps in a single paragraph have the text of each step rewrapped.
 
 ## Usage
 
@@ -15,7 +19,8 @@ Hard wrap Markdown paragraphs to a specific column width while intelligently pre
 2. Press `Cmd+Shift+]` (Mac) or `Ctrl+Shift+]` (Windows/Linux)
 3. Or use the Command Palette: `Markdown: Hard Wrap Paragraph`
 
-The extension will wrap the paragraph to your configured column width while keeping all Markdown links intact on single lines.
+The extension rewraps the paragraph to your configured column width while keeping all Markdown links
+intact on single lines.
 
 ## Example
 

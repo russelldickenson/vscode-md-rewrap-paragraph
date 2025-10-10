@@ -25,11 +25,11 @@ function activate(context) {
         }
         const text = document.getText(paragraph);
         // Debug: Show what we're processing
-        console.log('=== MARKDOWN HARDWRAP DEBUG v2 ===');
+        console.log('=== MARKDOWN HARDWRAP DEBUG v3 ===');
         console.log('Wrap column:', wrapColumn);
         console.log('Input length:', text.length);
         console.log('Input:', text.substring(0, 100) + '...');
-        const wrappedText = wrapParagraph(text, wrapColumn);
+        const wrappedText = wrapText(text, wrapColumn);
         console.log('Output:', wrappedText.substring(0, 100) + '...');
         console.log('=== END DEBUG ===');
         editor.edit(editBuilder => {
@@ -58,6 +58,25 @@ function getParagraphRange(document, position) {
         endLine++;
     }
     return new vscode.Range(new vscode.Position(startLine, 0), new vscode.Position(endLine, document.lineAt(endLine).text.length));
+}
+function detectIndentation(text) {
+    // Check for numbered list pattern: optional whitespace + number + dot + space
+    const numberedListMatch = text.match(/^(\s*)(\d+\.\s)/);
+    if (numberedListMatch) {
+        const leadingWhitespace = numberedListMatch[1];
+        const numberPrefix = numberedListMatch[2];
+        return {
+            firstLineIndent: leadingWhitespace,
+            subsequentIndent: leadingWhitespace + ' '.repeat(numberPrefix.length)
+        };
+    }
+    // Regular indentation: just preserve leading whitespace
+    const leadingWhitespaceMatch = text.match(/^(\s*)/);
+    const indent = leadingWhitespaceMatch ? leadingWhitespaceMatch[1] : '';
+    return {
+        firstLineIndent: indent,
+        subsequentIndent: indent
+    };
 }
 function tokenize(text) {
     // Normalize whitespace first
@@ -133,31 +152,75 @@ function findLinkEnd(text, start) {
     }
     return -1; // No matching ]
 }
+function wrapText(text, wrapColumn) {
+    // Split text into lines to check if we have multiple numbered list items
+    const lines = text.split('\n');
+    // Check if we have multiple numbered list items
+    const numberedListPattern = /^\s*\d+\.\s/;
+    const hasMultipleListItems = lines.filter(line => numberedListPattern.test(line)).length > 1;
+    if (hasMultipleListItems) {
+        // Process each list item separately
+        const wrappedItems = [];
+        let currentItem = '';
+        for (const line of lines) {
+            if (numberedListPattern.test(line)) {
+                // This is a new list item
+                if (currentItem) {
+                    // Wrap the previous item
+                    wrappedItems.push(wrapParagraph(currentItem, wrapColumn));
+                }
+                currentItem = line;
+            }
+            else {
+                // Continuation of current item
+                currentItem += (currentItem ? '\n' : '') + line;
+            }
+        }
+        // Don't forget the last item
+        if (currentItem) {
+            wrappedItems.push(wrapParagraph(currentItem, wrapColumn));
+        }
+        return wrappedItems.join('\n');
+    }
+    else {
+        // Single paragraph or single list item - wrap normally
+        return wrapParagraph(text, wrapColumn);
+    }
+}
 function wrapParagraph(text, wrapColumn) {
-    const tokens = tokenize(text);
+    // Detect indentation before processing
+    const indentInfo = detectIndentation(text);
+    // Strip the original indentation and normalize for tokenization
+    const strippedText = text.trim();
+    const tokens = tokenize(strippedText);
     const lines = [];
     let currentLine = '';
+    let isFirstLine = true;
     for (const token of tokens) {
+        // Determine the indent for this line
+        const lineIndent = isFirstLine ? indentInfo.firstLineIndent : indentInfo.subsequentIndent;
         if (currentLine.length === 0) {
             // Start of a new line - always add the token even if it exceeds wrap column
-            // (this handles cases where a single token like a long link is longer than the column)
             currentLine = token.text;
         }
         else {
-            const lengthWithToken = currentLine.length + 1 + token.text.length;
+            // Calculate length including the indent that will be applied
+            const lengthWithToken = lineIndent.length + currentLine.length + 1 + token.text.length;
             if (lengthWithToken <= wrapColumn) {
                 // Token fits on current line
                 currentLine += ' ' + token.text;
             }
             else {
-                // Token doesn't fit, start new line
-                lines.push(currentLine);
+                // Token doesn't fit, finish current line and start new one
+                lines.push(lineIndent + currentLine);
                 currentLine = token.text;
+                isFirstLine = false;
             }
         }
     }
     if (currentLine.length > 0) {
-        lines.push(currentLine);
+        const lineIndent = isFirstLine ? indentInfo.firstLineIndent : indentInfo.subsequentIndent;
+        lines.push(lineIndent + currentLine);
     }
     return lines.join('\n');
 }
