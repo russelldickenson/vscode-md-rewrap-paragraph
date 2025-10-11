@@ -196,12 +196,22 @@ function wrapText(text, wrapColumn) {
         return wrapParagraph(text, wrapColumn);
     }
 }
+function hasLongUnwrappableContent(tokens, wrapColumn) {
+    // Check if there's any token (especially links/URLs) longer than wrap column
+    return tokens.some(token => token.text.length > wrapColumn);
+}
 function wrapParagraph(text, wrapColumn) {
     // Detect indentation before processing
     const indentInfo = detectIndentation(text);
     // Strip the original indentation and normalize for tokenization
     const strippedText = text.trim();
     const tokens = tokenize(strippedText);
+    // Check if this is a list item
+    const listItemMatch = strippedText.match(/^(\d+\.|-|\*)\s/);
+    // If it's a list item and contains long unwrappable content, don't wrap at all
+    if (listItemMatch && hasLongUnwrappableContent(tokens, wrapColumn)) {
+        return text; // Return original text unchanged
+    }
     const lines = [];
     let currentLine = '';
     let isFirstLine = true;
