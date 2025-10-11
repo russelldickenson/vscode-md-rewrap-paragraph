@@ -196,20 +196,53 @@ function wrapText(text, wrapColumn) {
         return wrapParagraph(text, wrapColumn);
     }
 }
-function hasLongUnwrappableContent(tokens, wrapColumn) {
-    // Check if there's any token (especially links/URLs) longer than wrap column
-    return tokens.some(token => token.text.length > wrapColumn);
+function shouldSkipWrapping(text, tokens, wrapColumn) {
+    // Check if there's a long URL or link
+    const hasLongUrlOrLink = tokens.some(token => {
+        if (token.text.length <= wrapColumn) {
+            return false;
+        }
+        // Check if it's a link
+        if (token.type === 'link') {
+            return true;
+        }
+        // Check if it's a URL (word that starts with http://, https://, or www.)
+        if (token.type === 'word' && /^(https?:\/\/|www\.)/i.test(token.text)) {
+            return true;
+        }
+        return false;
+    });
+    if (!hasLongUrlOrLink) {
+        return false; // No long URL/link, can wrap normally
+    }
+    // There is a long URL/link. Check if the line is a list item
+    const listPrefixMatch = text.trim().match(/^(\d+\.|-|\*)\s+/);
+    if (!listPrefixMatch) {
+        return false; // Not a list item, can wrap normally
+    }
+    // It's a list item with a long URL/link
+    // Check if tokens.length === 1, meaning ONLY the URL/link (no other text)
+    if (tokens.length === 1) {
+        return true; // Only prefix + long URL/link, don't wrap
+    }
+    // More than one token - allow wrapping
+    return false;
 }
 function wrapParagraph(text, wrapColumn) {
     // Detect indentation before processing
     const indentInfo = detectIndentation(text);
-    // Strip the original indentation and normalize for tokenization
-    const strippedText = text.trim();
+    // Strip the original indentation for tokenization
+    let strippedText = text.trim();
+    // Also strip the list prefix if present, so it doesn't get tokenized
+    let listPrefix = '';
+    const listPrefixMatch = strippedText.match(/^(\d+\.|-|\*)\s+/);
+    if (listPrefixMatch) {
+        listPrefix = listPrefixMatch[0]; // Save the prefix (e.g., "- " or "1. ")
+        strippedText = strippedText.substring(listPrefixMatch[0].length);
+    }
     const tokens = tokenize(strippedText);
-    // Check if this is a list item
-    const listItemMatch = strippedText.match(/^(\d+\.|-|\*)\s/);
-    // If it's a list item and contains long unwrappable content, don't wrap at all
-    if (listItemMatch && hasLongUnwrappableContent(tokens, wrapColumn)) {
+    // Check if we should skip wrapping this line
+    if (shouldSkipWrapping(text, tokens, wrapColumn)) {
         return text; // Return original text unchanged
     }
     const lines = [];
@@ -223,15 +256,17 @@ function wrapParagraph(text, wrapColumn) {
             currentLine = token.text;
         }
         else {
-            // Calculate length including the indent that will be applied
-            const lengthWithToken = lineIndent.length + currentLine.length + 1 + token.text.length;
+            // Calculate length including the indent and list prefix (for first line) that will be applied
+            const prefix = isFirstLine ? listPrefix : '';
+            const lengthWithToken = lineIndent.length + prefix.length + currentLine.length + 1 + token.text.length;
             if (lengthWithToken <= wrapColumn) {
                 // Token fits on current line
                 currentLine += ' ' + token.text;
             }
             else {
                 // Token doesn't fit, finish current line and start new one
-                lines.push(lineIndent + currentLine);
+                const prefix = isFirstLine ? listPrefix : '';
+                lines.push(lineIndent + prefix + currentLine);
                 currentLine = token.text;
                 isFirstLine = false;
             }
@@ -239,7 +274,8 @@ function wrapParagraph(text, wrapColumn) {
     }
     if (currentLine.length > 0) {
         const lineIndent = isFirstLine ? indentInfo.firstLineIndent : indentInfo.subsequentIndent;
-        lines.push(lineIndent + currentLine);
+        const prefix = isFirstLine ? listPrefix : '';
+        lines.push(lineIndent + prefix + currentLine);
     }
     return lines.join('\n');
 }
