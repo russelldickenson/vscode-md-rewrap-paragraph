@@ -241,6 +241,11 @@ function wrapText(text: string, wrapColumn: number): string {
     }
 }
 
+function hasLongUnwrappableContent(tokens: Token[], wrapColumn: number): boolean {
+    // Check if there's any token (especially links/URLs) longer than wrap column
+    return tokens.some(token => token.text.length > wrapColumn);
+}
+
 function wrapParagraph(text: string, wrapColumn: number): string {
     // Detect indentation before processing
     const indentInfo = detectIndentation(text);
@@ -248,6 +253,14 @@ function wrapParagraph(text: string, wrapColumn: number): string {
     // Strip the original indentation and normalize for tokenization
     const strippedText = text.trim();
     const tokens = tokenize(strippedText);
+
+    // Check if this is a list item
+    const listItemMatch = strippedText.match(/^(\d+\.|-|\*)\s/);
+
+    // If it's a list item and contains long unwrappable content, don't wrap at all
+    if (listItemMatch && hasLongUnwrappableContent(tokens, wrapColumn)) {
+        return text; // Return original text unchanged
+    }
 
     const lines: string[] = [];
     let currentLine = '';

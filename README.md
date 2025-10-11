@@ -7,9 +7,13 @@ Rewrap Markdown paragraphs to a specific column width by adding line breaks.
 ## Features
 
 - Hard wraps paragraphs to your configured "editor.wordWrapColumn" setting (default: 80 characters).
-- Preserves Markdown links. Links like `[text](url)` are never split across lines, even if they exceed the wrap column.
+- Preserves Markdown links. Links like `[text](url)` are never split across lines, even if they
+  exceed the wrap column.
 - Smart paragraph detection - Automatically detects the paragraph at your cursor position.
-- Existing indentation of lines, including that of ordered and unordered lists, is applied to wrapped lines.
+- Existing indentation of lines, including that of ordered and unordered lists, is applied to
+  wrapped lines.
+- Prefix for ordered lists and unordered lists are not wrapped if that would result in the prefix
+  being on its own line.
 - Only activates for Markdown files.
 
 ## Usage
@@ -72,9 +76,15 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 ## Known limitations
 
 - Only wraps one paragraph at a time (the paragraph where your cursor is located)
-- Does not handle code blocks or other special Markdown structures - use on regular text paragraphs only
+- Does not handle code blocks or other special Markdown structures - use on regular text paragraphs
+  only
 
 ## Release notes
+
+### 1.0.2
+
+Added handling so that ordered and unordered lines are not wrapped if that would leave the prefix
+(`- `, `1. `) on its own line.
 
 ### 1.0.1
 
