@@ -1,6 +1,6 @@
 # Rewrap Paragraphs in Markdown
 
-Rewrap Markdown paragraphs to a specific column width by adding line breaks.
+Rewrap Markdown paragraphs to the word wrap column setting.
 
 **Note**: A paragraph is one or more lines separated by at least one blank line.
 
@@ -12,9 +12,12 @@ Rewrap Markdown paragraphs to a specific column width by adding line breaks.
 - Smart paragraph detection - Automatically detects the paragraph at your cursor position.
 - Existing indentation of lines, including that of ordered and unordered lists, is applied to
   wrapped lines.
-- Prefix for ordered lists and unordered lists are not wrapped if that would result in the prefix
-  being on its own line.
-- Only activates for Markdown files.
+
+Note:
+
+In some cases a line might not be wrapped even if that means it would fit within the desired line
+length. For example, the prefix for ordered lists and unordered lists are not wrapped if that would
+result in the prefix being on its own line.
 
 ## Usage
 
@@ -95,6 +98,14 @@ Added support for unordered lists.
 Initial release with support for hard wrapping Markdown paragraphs while preserving link definitions.
 Includes support for ordered lists.
 
+## Contributing
+
+Contributions to the project are welcome though there's no guarantee they'll be accepted.
+
+## Authors and acknowledgment
+
+This application was created by using Claude (Claude Sonnet 4) from Anthropic.
+
 ## License
 
-GPL v3 or later.
+This application is licensed under the [GPL v3 license](https://www.gnu.org/licenses/gpl-3.0.en.html).
