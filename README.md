@@ -84,6 +84,11 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 
 ## Release notes
 
+### 1.0.4
+
+Optimized code. Added checks for invalid wrap column, empty or whitespace-only text, and empty
+tokens array.
+
 ### 1.0.3
 
 Added handling so that punctuation would not be split from a line, even if that would result in a

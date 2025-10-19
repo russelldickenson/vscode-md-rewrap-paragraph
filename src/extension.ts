@@ -1,5 +1,12 @@
 import * as vscode from 'vscode';
 
+// Cached regex patterns
+const NUMBERED_LIST_PATTERN = /^(\s*)(\d+\.\s)/;
+const BULLET_PATTERN = /^(\s*)([*-]\s)/;
+const LIST_ITEM_PATTERN = /^\s*(\d+\.|-|\*)\s/;
+const URL_PATTERN = /^(https?:\/\/|www\.)/i;
+const PUNCTUATION_PATTERN = /^[,;:.!?)}\]]+$/;
+
 export function activate(context: vscode.ExtensionContext) {
     let disposable = vscode.commands.registerCommand('markdown-hardwrap.wrapParagraph', () => {
         const editor = vscode.window.activeTextEditor;
@@ -77,7 +84,7 @@ interface IndentInfo {
 
 function detectIndentation(text: string): IndentInfo {
     // Check for numbered list pattern: optional whitespace + number + dot + space
-    const numberedListMatch = text.match(/^(\s*)(\d+\.\s)/);
+    const numberedListMatch = text.match(NUMBERED_LIST_PATTERN);
 
     if (numberedListMatch) {
         const leadingWhitespace = numberedListMatch[1];
@@ -90,7 +97,7 @@ function detectIndentation(text: string): IndentInfo {
     }
 
     // Check for bullet point pattern: optional whitespace + (* or -) + space
-    const bulletMatch = text.match(/^(\s*)([*-]\s)/);
+    const bulletMatch = text.match(BULLET_PATTERN);
 
     if (bulletMatch) {
         const leadingWhitespace = bulletMatch[1];
@@ -194,12 +201,21 @@ function findLinkEnd(text: string, start: number): number {
 }
 
 function wrapText(text: string, wrapColumn: number): string {
+    // Edge case: validate wrapColumn
+    if (wrapColumn <= 0) {
+        return text; // Invalid wrap column, return unchanged
+    }
+
+    // Edge case: empty or whitespace-only text
+    if (!text || text.trim().length === 0) {
+        return text;
+    }
+
     // Split text into lines to check if we have multiple list items
     const lines = text.split('\n');
 
     // Check if we have multiple list items (numbered or bulleted)
-    const listItemPattern = /^\s*(\d+\.|-|\*)\s/;
-    const hasMultipleListItems = lines.filter(line => listItemPattern.test(line)).length > 1;
+    const hasMultipleListItems = lines.filter(line => LIST_ITEM_PATTERN.test(line)).length > 1;
 
     if (hasMultipleListItems) {
         // Process each list item separately
@@ -207,7 +223,7 @@ function wrapText(text: string, wrapColumn: number): string {
         let currentItem = '';
 
         for (const line of lines) {
-            if (listItemPattern.test(line)) {
+            if (LIST_ITEM_PATTERN.test(line)) {
                 // This is a new list item
                 if (currentItem) {
                     // Wrap the previous item
@@ -245,7 +261,7 @@ function shouldSkipWrapping(text: string, tokens: Token[], wrapColumn: number): 
         }
 
         // Check if it's a URL (word that starts with http://, https://, or www.)
-        if (token.type === 'word' && /^(https?:\/\/|www\.)/i.test(token.text)) {
+        if (token.type === 'word' && URL_PATTERN.test(token.text)) {
             return true;
         }
 
@@ -257,7 +273,7 @@ function shouldSkipWrapping(text: string, tokens: Token[], wrapColumn: number): 
     }
 
     // There is a long URL/link. Check if the line is a list item
-    const listPrefixMatch = text.trim().match(/^(\d+\.|-|\*)\s+/);
+    const listPrefixMatch = text.trim().match(LIST_ITEM_PATTERN);
 
     if (!listPrefixMatch) {
         return false; // Not a list item, can wrap normally
@@ -282,7 +298,7 @@ function wrapParagraph(text: string, wrapColumn: number): string {
 
     // Also strip the list prefix if present, so it doesn't get tokenized
     let listPrefix = '';
-    const listPrefixMatch = strippedText.match(/^(\d+\.|-|\*)\s+/);
+    const listPrefixMatch = strippedText.match(LIST_ITEM_PATTERN);
     if (listPrefixMatch) {
         listPrefix = listPrefixMatch[0]; // Save the prefix (e.g., "- " or "1. ")
         strippedText = strippedText.substring(listPrefixMatch[0].length);
@@ -302,15 +318,15 @@ function wrapParagraph(text: string, wrapColumn: number): string {
     for (let i = 0; i < tokens.length; i++) {
         const token = tokens[i];
 
-        // Determine the indent for this line
+        // Determine the indent and prefix for this line
         const lineIndent = isFirstLine ? indentInfo.firstLineIndent : indentInfo.subsequentIndent;
+        const prefix = isFirstLine ? listPrefix : '';
 
         if (currentLine.length === 0) {
             // Start of a new line - always add the token even if it exceeds wrap column
             currentLine = token.text;
         } else {
-            // Calculate length including the indent and list prefix (for first line) that will be applied
-            const prefix = isFirstLine ? listPrefix : '';
+            // Calculate length including the indent and list prefix that will be applied
             const lengthWithToken = lineIndent.length + prefix.length + currentLine.length + 1 + token.text.length;
 
             if (lengthWithToken <= wrapColumn) {
@@ -318,14 +334,13 @@ function wrapParagraph(text: string, wrapColumn: number): string {
                 currentLine += ' ' + token.text;
             } else {
                 // Token doesn't fit - check if it's punctuation
-                const isPunctuation = /^[,;:.!?)}\]]+$/.test(token.text);
+                const isPunctuation = PUNCTUATION_PATTERN.test(token.text);
 
                 if (isPunctuation) {
                     // Keep punctuation with previous line even if it exceeds wrap column
                     currentLine += ' ' + token.text;
                 } else {
                     // Token doesn't fit, finish current line and start new one
-                    const prefix = isFirstLine ? listPrefix : '';
                     lines.push(lineIndent + prefix + currentLine);
                     currentLine = token.text;
                     isFirstLine = false;
