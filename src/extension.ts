@@ -27,16 +27,7 @@ export function activate(context: vscode.ExtensionContext) {
 
         const text = document.getText(paragraph);
 
-        // Debug: Show what we're processing
-        console.log('=== MARKDOWN HARDWRAP DEBUG v3 ===');
-        console.log('Wrap column:', wrapColumn);
-        console.log('Input length:', text.length);
-        console.log('Input:', text.substring(0, 100) + '...');
-
         const wrappedText = wrapText(text, wrapColumn);
-
-        console.log('Output:', wrappedText.substring(0, 100) + '...');
-        console.log('=== END DEBUG ===');
 
         editor.edit(editBuilder => {
             editBuilder.replace(paragraph, wrappedText);
@@ -308,7 +299,9 @@ function wrapParagraph(text: string, wrapColumn: number): string {
     let currentLine = '';
     let isFirstLine = true;
 
-    for (const token of tokens) {
+    for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i];
+
         // Determine the indent for this line
         const lineIndent = isFirstLine ? indentInfo.firstLineIndent : indentInfo.subsequentIndent;
 
@@ -324,11 +317,19 @@ function wrapParagraph(text: string, wrapColumn: number): string {
                 // Token fits on current line
                 currentLine += ' ' + token.text;
             } else {
-                // Token doesn't fit, finish current line and start new one
-                const prefix = isFirstLine ? listPrefix : '';
-                lines.push(lineIndent + prefix + currentLine);
-                currentLine = token.text;
-                isFirstLine = false;
+                // Token doesn't fit - check if it's punctuation
+                const isPunctuation = /^[,;:.!?)}\]]+$/.test(token.text);
+
+                if (isPunctuation) {
+                    // Keep punctuation with previous line even if it exceeds wrap column
+                    currentLine += ' ' + token.text;
+                } else {
+                    // Token doesn't fit, finish current line and start new one
+                    const prefix = isFirstLine ? listPrefix : '';
+                    lines.push(lineIndent + prefix + currentLine);
+                    currentLine = token.text;
+                    isFirstLine = false;
+                }
             }
         }
     }

@@ -84,6 +84,11 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 
 ## Release notes
 
+### 1.0.3
+
+Added handling so that punctuation would not be split from a line, even if that would result in a
+line longer than the `wordWrapColumn` value.
+
 ### 1.0.2
 
 Added handling so that ordered and unordered lines are not wrapped if that would leave the prefix
