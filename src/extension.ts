@@ -6,6 +6,8 @@ const BULLET_PATTERN = /^(\s*)([*-]\s)/;
 const LIST_ITEM_PATTERN = /^\s*(\d+\.|-|\*)\s/;
 const URL_PATTERN = /^(https?:\/\/|www\.)/i;
 const PUNCTUATION_PATTERN = /^[,;:.!?)}\]]+$/;
+const TRAILING_PUNCTUATION_PATTERN = /^[,;:.!?)}\]]+$/; // Punctuation that attaches to previous word
+const LEADING_PUNCTUATION_PATTERN = /^[({[]+$/; // Punctuation that needs space before
 
 export function activate(context: vscode.ExtensionContext) {
     let disposable = vscode.commands.registerCommand('markdown-hardwrap.wrapParagraph', () => {
@@ -130,12 +132,19 @@ function tokenize(text: string): Token[] {
         if (text[i] === '[') {
             const linkEnd = findLinkEnd(text, i);
             if (linkEnd !== -1) {
-                // Found a complete link
+                // Found a complete link - check if followed by punctuation
+                let endPos = linkEnd;
+
+                // Include any trailing punctuation with the link
+                while (endPos < text.length && /[,;:.!?)}\]]/.test(text[endPos])) {
+                    endPos++;
+                }
+
                 tokens.push({
                     type: 'link',
-                    text: text.substring(i, linkEnd)
+                    text: text.substring(i, endPos)
                 });
-                i = linkEnd;
+                i = endPos;
                 // Skip trailing space if present
                 if (i < text.length && text[i] === ' ') {
                     i++;
@@ -290,6 +299,16 @@ function shouldSkipWrapping(text: string, tokens: Token[], wrapColumn: number): 
 }
 
 function wrapParagraph(text: string, wrapColumn: number): string {
+    // Edge case: validate wrapColumn
+    if (wrapColumn <= 0) {
+        return text; // Invalid wrap column, return unchanged
+    }
+
+    // Edge case: empty or whitespace-only text
+    if (!text || text.trim().length === 0) {
+        return text;
+    }
+
     // Detect indentation before processing
     const indentInfo = detectIndentation(text);
 
@@ -305,6 +324,11 @@ function wrapParagraph(text: string, wrapColumn: number): string {
     }
 
     const tokens = tokenize(strippedText);
+
+    // Edge case: no tokens (empty content after stripping)
+    if (tokens.length === 0) {
+        return text;
+    }
 
     // Check if we should skip wrapping this line
     if (shouldSkipWrapping(text, tokens, wrapColumn)) {
@@ -326,19 +350,31 @@ function wrapParagraph(text: string, wrapColumn: number): string {
             // Start of a new line - always add the token even if it exceeds wrap column
             currentLine = token.text;
         } else {
+            // Check if this token is trailing punctuation (should attach without space)
+            const isTrailingPunctuation = TRAILING_PUNCTUATION_PATTERN.test(token.text);
+
             // Calculate length including the indent and list prefix that will be applied
-            const lengthWithToken = lineIndent.length + prefix.length + currentLine.length + 1 + token.text.length;
+            const spaceNeeded = isTrailingPunctuation ? 0 : 1;
+            const lengthWithToken = lineIndent.length + prefix.length + currentLine.length + spaceNeeded + token.text.length;
 
             if (lengthWithToken <= wrapColumn) {
                 // Token fits on current line
-                currentLine += ' ' + token.text;
+                if (isTrailingPunctuation) {
+                    currentLine += token.text; // No space before trailing punctuation
+                } else {
+                    currentLine += ' ' + token.text;
+                }
             } else {
                 // Token doesn't fit - check if it's punctuation
                 const isPunctuation = PUNCTUATION_PATTERN.test(token.text);
 
                 if (isPunctuation) {
                     // Keep punctuation with previous line even if it exceeds wrap column
-                    currentLine += ' ' + token.text;
+                    if (isTrailingPunctuation) {
+                        currentLine += token.text; // No space before trailing punctuation
+                    } else {
+                        currentLine += ' ' + token.text;
+                    }
                 } else {
                     // Token doesn't fit, finish current line and start new one
                     lines.push(lineIndent + prefix + currentLine);
