@@ -2,22 +2,21 @@
 
 Rewrap Markdown paragraphs to the word wrap column setting.
 
-**Note**: A paragraph is one or more lines separated by at least one blank line.
+**Note**: A paragraph is defined as one more lines without a space between them.
 
 ## Features
 
-- Hard wraps paragraphs to your configured "editor.wordWrapColumn" setting (default: 80 characters).
+- Hard wraps paragraphs to your configured `editor.wordWrapColumn` setting (default: 80 characters).
 - Preserves Markdown links. Links like `[text](url)` are never split across lines, even if they
   exceed the wrap column.
-- Smart paragraph detection - Automatically detects the paragraph at your cursor position.
 - Existing indentation of lines, including that of ordered and unordered lists, is applied to
   wrapped lines.
 
 Note:
 
-In some cases a line might not be wrapped even if that means it would fit within the desired line
-length. For example, the prefix for ordered lists and unordered lists are not wrapped if that would
-result in the prefix being on its own line.
+In some cases a line is not wrapped even if it would fit within the maximum line length. For
+example, lines in ordered lists and unordered lists are not wrapped if that would result in the
+prefix being on its own line.
 
 ## Usage
 
@@ -84,6 +83,11 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 
 ## Release notes
 
+### 1.0.5
+
+Fixed a bug where long lines with a numeric prefix (e.g. `1.`) had the same prefix added to all
+wrapped lines.
+
 ### 1.0.4
 
 Optimized code. Added checks for invalid wrap column, empty or whitespace-only text, and empty
@@ -91,8 +95,8 @@ tokens array.
 
 ### 1.0.3
 
-Added handling so that punctuation would not be split from a line, even if that would result in a
-line longer than the `wordWrapColumn` value.
+Added handling so that punctuation is not split from a line, even if that would result in a line
+longer than the `wordWrapColumn` value.
 
 ### 1.0.2
 
@@ -107,6 +111,12 @@ Added support for unordered lists.
 
 Initial release with support for hard wrapping Markdown paragraphs while preserving link definitions.
 Includes support for ordered lists.
+
+## Known issues
+
+Long lines with a numeric prefix (e.g. `1.`) had the same prefix added to all wrapped lines.
+
+**Fixed** in version 1.0.5.
 
 ## Contributing
 

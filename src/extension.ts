@@ -4,10 +4,9 @@ import * as vscode from 'vscode';
 const NUMBERED_LIST_PATTERN = /^(\s*)(\d+\.\s)/;
 const BULLET_PATTERN = /^(\s*)([*-]\s)/;
 const LIST_ITEM_PATTERN = /^\s*(\d+\.|-|\*)\s/;
+const BLOCKQUOTE_PATTERN = /^(\s*)(>+\s*)/;
 const URL_PATTERN = /^(https?:\/\/|www\.)/i;
-const PUNCTUATION_PATTERN = /^[,;:.!?)}\]]+$/;
-const TRAILING_PUNCTUATION_PATTERN = /^[,;:.!?)}\]]+$/; // Punctuation that attaches to previous word
-const LEADING_PUNCTUATION_PATTERN = /^[({[]+$/; // Punctuation that needs space before
+const SENTENCE_END_PATTERN = /[.!?]$/; // Matches sentence-ending punctuation
 
 export function activate(context: vscode.ExtensionContext) {
     let disposable = vscode.commands.registerCommand('markdown-hardwrap.wrapParagraph', () => {
@@ -24,6 +23,8 @@ export function activate(context: vscode.ExtensionContext) {
 
         const config = vscode.workspace.getConfiguration('editor');
         const wrapColumn = config.get<number>('wordWrapColumn', 80);
+        const hardwrapConfig = vscode.workspace.getConfiguration('markdownHardwrap');
+        const newLineForEachSentence = hardwrapConfig.get<boolean>('newLineForEachSentence', false);
 
         const document = editor.document;
         const selection = editor.selection;
@@ -36,7 +37,7 @@ export function activate(context: vscode.ExtensionContext) {
 
         const text = document.getText(paragraph);
 
-        const wrappedText = wrapText(text, wrapColumn);
+        const wrappedText = wrapText(text, wrapColumn, newLineForEachSentence);
 
         editor.edit(editBuilder => {
             editBuilder.replace(paragraph, wrappedText);
@@ -85,6 +86,40 @@ interface IndentInfo {
 }
 
 function detectIndentation(text: string): IndentInfo {
+    // Check for blockquote pattern first: optional whitespace + one or more > + optional space
+    const blockquoteMatch = text.match(BLOCKQUOTE_PATTERN);
+
+    if (blockquoteMatch) {
+        const leadingWhitespace = blockquoteMatch[1];
+        const blockquotePrefix = blockquoteMatch[2]; // e.g., "> " or ">> " or "> > "
+
+        // Check if there's also a list item after the blockquote prefix
+        const afterBlockquote = text.substring(blockquoteMatch[0].length);
+        const numberedListMatch = afterBlockquote.match(/^(\d+\.\s)/);
+        const bulletMatch = afterBlockquote.match(/^([*-]\s)/);
+
+        if (numberedListMatch) {
+            // Blockquote with numbered list: "> 1. text"
+            const numberPrefix = numberedListMatch[1];
+            return {
+                firstLineIndent: leadingWhitespace,
+                subsequentIndent: leadingWhitespace + blockquotePrefix + ' '.repeat(numberPrefix.length)
+            };
+        } else if (bulletMatch) {
+            // Blockquote with bullet list: "> - text"
+            return {
+                firstLineIndent: leadingWhitespace,
+                subsequentIndent: leadingWhitespace + blockquotePrefix + '  '
+            };
+        } else {
+            // Just blockquote: "> text"
+            return {
+                firstLineIndent: leadingWhitespace,
+                subsequentIndent: leadingWhitespace + blockquotePrefix
+            };
+        }
+    }
+
     // Check for numbered list pattern: optional whitespace + number + dot + space
     const numberedListMatch = text.match(NUMBERED_LIST_PATTERN);
 
@@ -209,7 +244,7 @@ function findLinkEnd(text: string, start: number): number {
     return -1; // No matching ]
 }
 
-function wrapText(text: string, wrapColumn: number): string {
+function wrapText(text: string, wrapColumn: number, newLineForEachSentence: boolean = false): string {
     // Edge case: validate wrapColumn
     if (wrapColumn <= 0) {
         return text; // Invalid wrap column, return unchanged
@@ -236,7 +271,7 @@ function wrapText(text: string, wrapColumn: number): string {
                 // This is a new list item
                 if (currentItem) {
                     // Wrap the previous item
-                    wrappedItems.push(wrapParagraph(currentItem, wrapColumn));
+                    wrappedItems.push(wrapParagraph(currentItem, wrapColumn, newLineForEachSentence));
                 }
                 currentItem = line;
             } else {
@@ -247,13 +282,13 @@ function wrapText(text: string, wrapColumn: number): string {
 
         // Don't forget the last item
         if (currentItem) {
-            wrappedItems.push(wrapParagraph(currentItem, wrapColumn));
+            wrappedItems.push(wrapParagraph(currentItem, wrapColumn, newLineForEachSentence));
         }
 
         return wrappedItems.join('\n');
     } else {
         // Single paragraph or single list item - wrap normally
-        return wrapParagraph(text, wrapColumn);
+        return wrapParagraph(text, wrapColumn, newLineForEachSentence);
     }
 }
 
@@ -298,7 +333,7 @@ function shouldSkipWrapping(text: string, tokens: Token[], wrapColumn: number): 
     return false;
 }
 
-function wrapParagraph(text: string, wrapColumn: number): string {
+function wrapParagraph(text: string, wrapColumn: number, newLineForEachSentence: boolean = false): string {
     // Edge case: validate wrapColumn
     if (wrapColumn <= 0) {
         return text; // Invalid wrap column, return unchanged
@@ -314,6 +349,14 @@ function wrapParagraph(text: string, wrapColumn: number): string {
 
     // Strip the original indentation for tokenization
     let strippedText = text.trim();
+
+    // Strip blockquote prefix if present
+    let blockquotePrefix = '';
+    const blockquoteMatch = strippedText.match(BLOCKQUOTE_PATTERN);
+    if (blockquoteMatch) {
+        blockquotePrefix = blockquoteMatch[2]; // e.g., "> " or ">> "
+        strippedText = strippedText.substring(blockquoteMatch[0].length);
+    }
 
     // Also strip the list prefix if present, so it doesn't get tokenized
     let listPrefix = '';
@@ -344,50 +387,41 @@ function wrapParagraph(text: string, wrapColumn: number): string {
 
         // Determine the indent and prefix for this line
         const lineIndent = isFirstLine ? indentInfo.firstLineIndent : indentInfo.subsequentIndent;
-        const prefix = isFirstLine ? listPrefix : '';
+        // Only add blockquotePrefix + listPrefix on the very first line
+        // Subsequent lines get blockquote through subsequentIndent
+        const prefix = isFirstLine ? (blockquotePrefix + listPrefix) : '';
 
         if (currentLine.length === 0) {
             // Start of a new line - always add the token even if it exceeds wrap column
             currentLine = token.text;
         } else {
-            // Check if this token is trailing punctuation (should attach without space)
-            const isTrailingPunctuation = TRAILING_PUNCTUATION_PATTERN.test(token.text);
-
             // Calculate length including the indent and list prefix that will be applied
-            const spaceNeeded = isTrailingPunctuation ? 0 : 1;
-            const lengthWithToken = lineIndent.length + prefix.length + currentLine.length + spaceNeeded + token.text.length;
+            const lengthWithToken = lineIndent.length + prefix.length + currentLine.length + 1 + token.text.length;
 
-            if (lengthWithToken <= wrapColumn) {
-                // Token fits on current line
-                if (isTrailingPunctuation) {
-                    currentLine += token.text; // No space before trailing punctuation
-                } else {
-                    currentLine += ' ' + token.text;
-                }
+            // Check if we should start a new line for sentence ending
+            const shouldBreakForSentence = newLineForEachSentence && SENTENCE_END_PATTERN.test(token.text);
+
+            if (lengthWithToken <= wrapColumn && !shouldBreakForSentence) {
+                // Token fits on current line and not breaking for sentences
+                currentLine += ' ' + token.text;
+            } else if (shouldBreakForSentence) {
+                // Add token to current line, then break for new sentence
+                currentLine += ' ' + token.text;
+                lines.push(lineIndent + prefix + currentLine);
+                currentLine = '';
+                isFirstLine = false;
             } else {
-                // Token doesn't fit - check if it's punctuation
-                const isPunctuation = PUNCTUATION_PATTERN.test(token.text);
-
-                if (isPunctuation) {
-                    // Keep punctuation with previous line even if it exceeds wrap column
-                    if (isTrailingPunctuation) {
-                        currentLine += token.text; // No space before trailing punctuation
-                    } else {
-                        currentLine += ' ' + token.text;
-                    }
-                } else {
-                    // Token doesn't fit, finish current line and start new one
-                    lines.push(lineIndent + prefix + currentLine);
-                    currentLine = token.text;
-                    isFirstLine = false;
-                }
+                // Token doesn't fit, finish current line and start new one
+                lines.push(lineIndent + prefix + currentLine);
+                currentLine = token.text;
+                isFirstLine = false;
             }
         }
     }
 
     if (currentLine.length > 0) {
-        const lineIndent = isFirstLine ? indentInfo.firstLineIndent : indentInfo.subsequentIndent;
-        const prefix = isFirstLine ? listPrefix : '';
+        const lineIndent = lines.length === 0 ? indentInfo.firstLineIndent : indentInfo.subsequentIndent;
+        const prefix = lines.length === 0 ? (blockquotePrefix + listPrefix) : '';
         lines.push(lineIndent + prefix + currentLine);
     }
 

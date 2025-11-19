@@ -28,7 +28,17 @@
         "mac": "cmd+shift+]",
         "when": "editorTextFocus && editorLangId == markdown"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Markdown Hard Wrap",
+      "properties": {
+        "markdownHardwrap.newLineForEachSentence": {
+          "type": "boolean",
+          "default": false,
+          "description": "Start each sentence on a new line when wrapping paragraphs"
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
