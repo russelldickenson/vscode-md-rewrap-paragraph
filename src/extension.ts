@@ -5,6 +5,7 @@ const NUMBERED_LIST_PATTERN = /^(\s*)(\d+\.\s)/;
 const BULLET_PATTERN = /^(\s*)([*-]\s)/;
 const LIST_ITEM_PATTERN = /^\s*(\d+\.|-|\*)\s/;
 const BLOCKQUOTE_PATTERN = /^(\s*)(>+\s*)/;
+const ALERT_BOX_PATTERN = /^(\s*)(>+\s*)\[!(note|tip|important|warning|caution)\]/i;
 const URL_PATTERN = /^(https?:\/\/|www\.)/i;
 const SENTENCE_END_PATTERN = /[.!?]$/; // Matches sentence-ending punctuation
 
@@ -255,10 +256,25 @@ function wrapText(text: string, wrapColumn: number, newLineForEachSentence: bool
         return text;
     }
 
-    // Split text into lines to check if we have multiple list items
+    // Check if this is an alert box
     const lines = text.split('\n');
+    const alertMatch = lines[0].match(ALERT_BOX_PATTERN);
 
-    // Check if we have multiple list items (numbered or bulleted)
+    if (alertMatch && lines.length > 1) {
+        // First line is the alert declaration - keep it unchanged
+        const alertLine = lines[0];
+
+        // Remaining lines are the alert content - wrap them as blockquote
+        const contentLines = lines.slice(1);
+        const content = contentLines.join('\n');
+
+        // Wrap the content with blockquote handling
+        const wrappedContent = wrapParagraph(content, wrapColumn, newLineForEachSentence);
+
+        return alertLine + '\n' + wrappedContent;
+    }
+
+    // Split text into lines to check if we have multiple list items
     const hasMultipleListItems = lines.filter(line => LIST_ITEM_PATTERN.test(line)).length > 1;
 
     if (hasMultipleListItems) {
