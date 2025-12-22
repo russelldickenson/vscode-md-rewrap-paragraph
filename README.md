@@ -12,6 +12,12 @@ Rewrap Markdown paragraphs to the word wrap column setting.
 - Existing indentation of lines, including that of ordered and unordered lists, is applied to
   wrapped lines.
 
+Only simple Markdown structures are supported, including:
+
+- Numbered steps.
+- Ordered lists.
+- Admonitions in the style `> [!note]`.
+
 Note:
 
 In some cases a line is not wrapped even if it would fit within the maximum line length. For
@@ -78,8 +84,7 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 ## Known limitations
 
 - Only wraps one paragraph at a time (the paragraph where your cursor is located)
-- Does not handle code blocks or other special Markdown structures - use on regular text paragraphs
-  only
+- Complex Markdown structures are not supported. For example, nested blockquotes are not supported.
 
 ## Changelog
 
