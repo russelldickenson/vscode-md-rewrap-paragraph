@@ -88,10 +88,15 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 
 ## Changelog
 
+### 1.0.7
+
+Fixed a bug with admonitions using the `> [!note/warning/error]` style formatting. An `>` was
+sometimes appended to a line in an alert block.
+
 ### 1.0.6
 
-Fixed a bug with admonitions using the `> [!note]` style formatting. Lines were rewrapped but the
-`> ` prefix was wrapped **inside** the paragraph.
+Fixed a bug with admonitions using the `> [!note/warning/error]` style formatting. Lines were
+rewrapped but the `>` prefix was wrapped **inside** the paragraph.
 
 ### 1.0.5
 

@@ -264,12 +264,26 @@ function wrapText(text: string, wrapColumn: number, newLineForEachSentence: bool
         // First line is the alert declaration - keep it unchanged
         const alertLine = lines[0];
 
-        // Remaining lines are the alert content - wrap them as blockquote
-        const contentLines = lines.slice(1);
-        const content = contentLines.join('\n');
+        // Extract the blockquote prefix from the first line
+        const blockquotePrefix = alertMatch[2]; // e.g., "> " or ">> "
 
-        // Wrap the content with blockquote handling
-        const wrappedContent = wrapParagraph(content, wrapColumn, newLineForEachSentence);
+        // Remaining lines are the alert content
+        // Strip the blockquote prefix from each content line, then rejoin
+        const contentLines = lines.slice(1).map(line => {
+            // Remove leading whitespace and blockquote prefix
+            const stripped = line.trim();
+            if (stripped.startsWith(blockquotePrefix.trim())) {
+                return stripped.substring(blockquotePrefix.trim().length).trim();
+            }
+            return stripped;
+        });
+
+        const content = contentLines.join(' '); // Join with space to form paragraph
+
+        // Wrap the content as a blockquote paragraph
+        // Prepend the blockquote prefix so detectIndentation picks it up
+        const contentWithPrefix = blockquotePrefix + content;
+        const wrappedContent = wrapParagraph(contentWithPrefix, wrapColumn, newLineForEachSentence);
 
         return alertLine + '\n' + wrappedContent;
     }
