@@ -6,6 +6,7 @@ const BULLET_PATTERN = /^(\s*)([*-]\s)/;
 const LIST_ITEM_PATTERN = /^\s*(\d+\.|-|\*)\s/;
 const BLOCKQUOTE_PATTERN = /^(\s*)(>+\s*)/;
 const ALERT_BOX_PATTERN = /^(\s*)(>+\s*)\[!(note|tip|important|warning|caution)\]/i;
+const DEFINITION_LIST_PATTERN = /^(\s*)(:\s)/;
 const URL_PATTERN = /^(https?:\/\/|www\.)/i;
 const SENTENCE_END_PATTERN = /[.!?]$/; // Matches sentence-ending punctuation
 
@@ -119,6 +120,19 @@ function detectIndentation(text: string): IndentInfo {
                 subsequentIndent: leadingWhitespace + blockquotePrefix
             };
         }
+    }
+
+    // Check for definition list pattern: optional whitespace + : + space
+    const definitionMatch = text.match(DEFINITION_LIST_PATTERN);
+
+    if (definitionMatch) {
+        const leadingWhitespace = definitionMatch[1];
+        const colonPrefix = definitionMatch[2]; // ": "
+
+        return {
+            firstLineIndent: leadingWhitespace,
+            subsequentIndent: leadingWhitespace + '  ' // 2 spaces to align with text after ": "
+        };
     }
 
     // Check for numbered list pattern: optional whitespace + number + dot + space
@@ -390,8 +404,13 @@ function wrapParagraph(text: string, wrapColumn: number, newLineForEachSentence:
 
     // Also strip the list prefix if present, so it doesn't get tokenized
     let listPrefix = '';
+    const definitionMatch = strippedText.match(DEFINITION_LIST_PATTERN);
     const listPrefixMatch = strippedText.match(LIST_ITEM_PATTERN);
-    if (listPrefixMatch) {
+
+    if (definitionMatch) {
+        listPrefix = definitionMatch[0]; // Save the prefix (e.g., ": ")
+        strippedText = strippedText.substring(definitionMatch[0].length);
+    } else if (listPrefixMatch) {
         listPrefix = listPrefixMatch[0]; // Save the prefix (e.g., "- " or "1. ")
         strippedText = strippedText.substring(listPrefixMatch[0].length);
     }

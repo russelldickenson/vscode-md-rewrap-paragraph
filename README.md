@@ -17,6 +17,7 @@ Only simple Markdown structures are supported, including:
 - Numbered steps.
 - Ordered lists.
 - Admonitions in the style `> [!note]`.
+- Definition lists.
 
 Note:
 
@@ -87,6 +88,10 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 - Complex Markdown structures are not supported. For example, nested blockquotes are not supported.
 
 ## Changelog
+
+### 1.0.8
+
+Added support for definition lists.
 
 ### 1.0.7
 
