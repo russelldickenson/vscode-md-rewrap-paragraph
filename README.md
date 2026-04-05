@@ -21,9 +21,9 @@ Only simple Markdown structures are supported, including:
 
 Note:
 
-In some cases a line is not wrapped even if it would fit within the maximum line length. For
-example, lines in ordered lists and unordered lists are not wrapped if that would result in the
-prefix being on its own line.
+1. In some cases a line is not wrapped even if it would fit within the maximum line
+   length. For example, lines in ordered lists and unordered lists are not wrapped.
+1. if that would result in the prefix being on its own line.
 
 ## Usage
 
@@ -88,6 +88,11 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 - Complex Markdown structures are not supported. For example, nested blockquotes are not supported.
 
 ## Changelog
+
+### 2.0.0
+
+Rewrite to be modular and reduce layered conditions which complicated the logic, creating
+edge cases that were not handled correctly.
 
 ### 1.0.8
 

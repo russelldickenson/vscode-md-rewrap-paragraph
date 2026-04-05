@@ -2,7 +2,7 @@
   "name": "markdown-rewrap-paragraph",
   "displayName": "Markdown Rewrap Paragraph",
   "description": "Rewrap Markdown paragraphs to a specific column width by adding line breaks.",
-  "version": "1.0.9",
+  "version": "2.0.0",
   "icon": "icon.png",
   "engines": {
     "vscode": "^1.85.0"
@@ -18,7 +18,7 @@
     "commands": [
       {
         "command": "markdown-hardwrap.wrapParagraph",
-        "title": "Markdown: Hard Wrap Paragraph"
+        "title": "Markdown: Hard rewrap paragraph"
       }
     ],
     "keybindings": [
@@ -30,7 +30,7 @@
       }
     ],
     "configuration": {
-      "title": "Markdown Hard Wrap",
+      "title": "Markdown rewrap paragraph",
       "properties": {
         "markdownHardwrap.newLineForEachSentence": {
           "type": "boolean",
