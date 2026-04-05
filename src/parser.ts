@@ -1,0 +1,158 @@
+import { Prefix, Paragraph } from './types';
+import { tokenize } from './tokenizer';
+
+const BLOCKQUOTE_RE = /^(>+\s*)/;
+const ALERT_RE = /^>+\s*\[!(note|tip|important|warning|caution)\]\s*$/i;
+const NUMBERED_LIST_RE = /^(\d+\.\s)/;
+const BULLET_LIST_RE = /^([-*]\s)/;
+const DEFINITION_LIST_RE = /^(:\s)/;
+const LIST_ITEM_RE = /^\s*(\d+\.|-|\*)\s/;
+const HEADING_RE = /^#{1,6}\s/;
+const HR_RE = /^(?:[-*_]\s*){3,}$/;
+const CODE_FENCE_RE = /^`{3,}/;
+const HTML_BLOCK_RE = /^<(?:div|p|table|ul|ol|pre|blockquote|h[1-6]|hr|br|img|code|script|style)\b/i;
+
+export function isBoundaryLine(text: string): boolean {
+  return HEADING_RE.test(text)
+    || HR_RE.test(text)
+    || CODE_FENCE_RE.test(text)
+    || HTML_BLOCK_RE.test(text);
+}
+
+export function parsePrefix(line: string): { prefix: Prefix; remainder: string } {
+  let remaining = line;
+  const prefix: Prefix = { indent: '', blockquote: '', listMarker: '' };
+
+  const indentMatch = remaining.match(/^(\s*)/);
+  if (indentMatch) {
+    prefix.indent = indentMatch[1];
+    remaining = remaining.substring(indentMatch[1].length);
+  }
+
+  const bqMatch = remaining.match(BLOCKQUOTE_RE);
+  if (bqMatch) {
+    prefix.blockquote = bqMatch[1];
+    remaining = remaining.substring(bqMatch[1].length);
+  }
+
+  const defMatch = remaining.match(DEFINITION_LIST_RE);
+  if (defMatch) {
+    prefix.listMarker = defMatch[1];
+    remaining = remaining.substring(defMatch[1].length);
+    return { prefix, remainder: remaining };
+  }
+
+  const numMatch = remaining.match(NUMBERED_LIST_RE);
+  if (numMatch) {
+    prefix.listMarker = numMatch[1];
+    remaining = remaining.substring(numMatch[1].length);
+    return { prefix, remainder: remaining };
+  }
+
+  const bulletMatch = remaining.match(BULLET_LIST_RE);
+  if (bulletMatch) {
+    prefix.listMarker = bulletMatch[1];
+    remaining = remaining.substring(bulletMatch[1].length);
+    return { prefix, remainder: remaining };
+  }
+
+  return { prefix, remainder: remaining };
+}
+
+export function computeIndentInfo(prefix: Prefix): { firstLineIndent: string; subsequentIndent: string } {
+  const baseIndent = prefix.indent + prefix.blockquote;
+
+  if (prefix.listMarker) {
+    const numMatch = prefix.listMarker.match(/^(\d+)\.\s/);
+    if (numMatch) {
+      return {
+        firstLineIndent: baseIndent,
+        subsequentIndent: baseIndent + ' '.repeat(prefix.listMarker.length)
+      };
+    }
+    return {
+      firstLineIndent: baseIndent,
+      subsequentIndent: baseIndent + '  '
+    };
+  }
+
+  if (prefix.blockquote) {
+    return {
+      firstLineIndent: baseIndent,
+      subsequentIndent: baseIndent
+    };
+  }
+
+  return {
+    firstLineIndent: prefix.indent,
+    subsequentIndent: prefix.indent
+  };
+}
+
+export function parseParagraph(text: string): Paragraph {
+  const lines = text.split('\n');
+  const firstLine = lines[0];
+
+  const { prefix, remainder: firstLineContent } = parsePrefix(firstLine);
+
+  const alertMatch = firstLine.match(ALERT_RE);
+  const isAlert = !!alertMatch;
+  const alertTitle = alertMatch ? alertMatch[1].toLowerCase() : undefined;
+
+  let content: string;
+  if (isAlert && lines.length > 1) {
+    const bqPrefix = prefix.blockquote;
+    const contentLines = lines.slice(1).map(line => {
+      const stripped = line.trim();
+      const lineBqMatch = stripped.match(BLOCKQUOTE_RE);
+      if (lineBqMatch) {
+        return stripped.substring(lineBqMatch[1].length).trim();
+      }
+      return stripped;
+    });
+    content = contentLines.join(' ');
+  } else {
+    content = lines.map(line => {
+      const { remainder } = parsePrefix(line);
+      return remainder;
+    }).join(' ');
+  }
+
+  const tokens = tokenize(content);
+
+  return {
+    prefix,
+    content,
+    tokens,
+    isAlert,
+    alertTitle
+  };
+}
+
+export function hasMultipleListItems(text: string): boolean {
+  const lines = text.split('\n');
+  return lines.filter(line => LIST_ITEM_RE.test(line)).length > 1;
+}
+
+export function splitListItems(text: string): string[] {
+  const lines = text.split('\n');
+  const items: string[] = [];
+  let currentItem: string[] = [];
+
+  for (const line of lines) {
+    if (LIST_ITEM_RE.test(line)) {
+      if (currentItem.length > 0) {
+        items.push(currentItem.join('\n'));
+      }
+      currentItem = [line];
+    } else {
+      currentItem.push(line);
+    }
+  }
+
+  if (currentItem.length > 0) {
+    items.push(currentItem.join('\n'));
+  }
+
+  return items;
+}
