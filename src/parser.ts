@@ -6,7 +6,8 @@ const ALERT_RE = /^>+\s*\[!(note|tip|important|warning|caution)\]\s*$/i;
 const NUMBERED_LIST_RE = /^(\d+\.\s)/;
 const BULLET_LIST_RE = /^([-*]\s)/;
 const DEFINITION_LIST_RE = /^(:\s)/;
-const LIST_ITEM_RE = /^\s*(\d+\.|-|\*)\s/;
+const LIST_ITEM_RE = /^\s*(\d+\.|-|\*|:)\s/;
+const REGULAR_LIST_ITEM_RE = /^\s*(\d+\.|-|\*)\s/;
 const HEADING_RE = /^#{1,6}\s/;
 const HR_RE = /^(?:[-*_]\s*){3,}$/;
 const CODE_FENCE_RE = /^`{3,}/;
@@ -111,6 +112,13 @@ export function parseParagraph(text: string): Paragraph {
       return stripped;
     });
     content = contentLines.join(' ');
+  } else if (prefix.listMarker === '' && lines.length > 1 && DEFINITION_LIST_RE.test(lines[1].trim())) {
+    const firstRemainder = parsePrefix(lines[0]).remainder;
+    const contentLines = lines.slice(1).map(line => {
+      const { remainder } = parsePrefix(line);
+      return remainder;
+    });
+    content = [firstRemainder, ...contentLines].join('\n');
   } else {
     content = lines.map(line => {
       const { remainder } = parsePrefix(line);
@@ -131,7 +139,12 @@ export function parseParagraph(text: string): Paragraph {
 
 export function hasMultipleListItems(text: string): boolean {
   const lines = text.split('\n');
-  return lines.filter(line => LIST_ITEM_RE.test(line)).length > 1;
+  return lines.filter(line => REGULAR_LIST_ITEM_RE.test(line)).length > 1;
+}
+
+export function hasMultipleDefinitionListItems(text: string): boolean {
+  const lines = text.split('\n');
+  return lines.filter(line => DEFINITION_LIST_RE.test(line.trim())).length > 1;
 }
 
 export function splitListItems(text: string): string[] {
@@ -140,11 +153,40 @@ export function splitListItems(text: string): string[] {
   let currentItem: string[] = [];
 
   for (const line of lines) {
-    if (LIST_ITEM_RE.test(line)) {
+    if (REGULAR_LIST_ITEM_RE.test(line)) {
       if (currentItem.length > 0) {
         items.push(currentItem.join('\n'));
       }
       currentItem = [line];
+    } else {
+      currentItem.push(line);
+    }
+  }
+
+  if (currentItem.length > 0) {
+    items.push(currentItem.join('\n'));
+  }
+
+  return items;
+}
+
+export function splitDefinitionListItems(text: string): string[] {
+  const lines = text.split('\n');
+  const items: string[] = [];
+  let currentItem: string[] = [];
+  let hasSeenDefinition = false;
+
+  for (const line of lines) {
+    const isDefinition = DEFINITION_LIST_RE.test(line.trim());
+
+    if (isDefinition) {
+      if (hasSeenDefinition) {
+        items.push(currentItem.join('\n'));
+        currentItem = [line];
+      } else {
+        currentItem.push(line);
+        hasSeenDefinition = true;
+      }
     } else {
       currentItem.push(line);
     }

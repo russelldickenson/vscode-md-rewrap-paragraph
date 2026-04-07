@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { getParagraphRange } from './vscode-utils';
-import { parseParagraph, hasMultipleListItems, splitListItems } from './parser';
+import { parseParagraph, hasMultipleListItems, splitListItems, hasMultipleDefinitionListItems, splitDefinitionListItems } from './parser';
 import { wrap } from './wrapper';
 import { formatParagraph } from './formatter';
 import { WrapOptions } from './types';
@@ -33,7 +33,16 @@ export function activate(context: vscode.ExtensionContext) {
     const text = document.getText(paragraphRange);
 
     let wrappedText: string;
-    if (hasMultipleListItems(text)) {
+    if (hasMultipleDefinitionListItems(text)) {
+      const items = splitDefinitionListItems(text);
+      const wrappedItems = items.map(item => {
+        const paragraph = parseParagraph(item);
+        const wrapOptions: WrapOptions = { wrapColumn, newLineForEachSentence };
+        const wrappedLines = wrap(paragraph.tokens, wrapOptions);
+        return formatParagraph(paragraph, wrappedLines);
+      });
+      wrappedText = wrappedItems.join('\n');
+    } else if (hasMultipleListItems(text)) {
       const items = splitListItems(text);
       const wrappedItems = items.map(item => {
         const paragraph = parseParagraph(item);

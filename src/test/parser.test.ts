@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { parsePrefix, computeIndentInfo, parseParagraph } from '../parser';
+import { parsePrefix, computeIndentInfo, parseParagraph, hasMultipleListItems, splitListItems, hasMultipleDefinitionListItems, splitDefinitionListItems } from '../parser';
 
 describe('Parser', () => {
   describe('parsePrefix', () => {
@@ -117,6 +117,18 @@ describe('Parser', () => {
     it('parses a list item', () => {
       const para = parseParagraph('- hello world\n- continuation');
       assert.strictEqual(para.prefix.listMarker, '- ');
+    });
+
+    it('detects definition list item', () => {
+      const text = 'Term 2\n: Definition of Term 2 is much longer, but we can use multiple\nlines.';
+      assert.strictEqual(hasMultipleDefinitionListItems(text), false);
+    });
+
+    it('detects multiple definition list items', () => {
+      const text = 'Term 1\n: Definition 1\n\nTerm 2\n: Definition 2';
+      assert.strictEqual(hasMultipleDefinitionListItems(text), true);
+      const items = splitDefinitionListItems(text);
+      assert.strictEqual(items.length, 2);
     });
   });
 });
