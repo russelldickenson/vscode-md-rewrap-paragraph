@@ -89,6 +89,10 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 
 ## Changelog
 
+### 2.0.1
+
+Fixed handling of definition lists.
+
 ### 2.0.0
 
 Rewrite to be modular and reduce layered conditions which complicated the logic, creating
