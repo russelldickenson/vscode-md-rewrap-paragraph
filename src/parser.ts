@@ -147,6 +147,31 @@ export function hasMultipleDefinitionListItems(text: string): boolean {
   return lines.filter(line => DEFINITION_LIST_RE.test(line.trim())).length > 1;
 }
 
+export function isSingleDefinitionListItem(text: string): boolean {
+  const lines = text.split('\n');
+  if (lines.length < 2) {
+    return false;
+  }
+  return DEFINITION_LIST_RE.test(lines[1].trim());
+}
+
+export function parseSingleDefinitionListItem(text: string): { term: string; definitionContent: string } | null {
+  const lines = text.split('\n');
+  if (lines.length < 2 || !DEFINITION_LIST_RE.test(lines[1].trim())) {
+    return null;
+  }
+
+  const term = lines[0];
+  const definitionLine = lines[1];
+  const defMatch = definitionLine.match(DEFINITION_LIST_RE);
+  const definitionContent = defMatch ? definitionLine.substring(defMatch[0].length) : '';
+
+  const continuationLines = lines.slice(2);
+  const allDefinitionLines = [definitionContent, ...continuationLines].join('\n');
+
+  return { term, definitionContent: allDefinitionLines };
+}
+
 export function splitListItems(text: string): string[] {
   const lines = text.split('\n');
   const items: string[] = [];
