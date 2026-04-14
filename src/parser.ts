@@ -2,7 +2,7 @@ import { Prefix, Paragraph } from './types';
 import { tokenize } from './tokenizer';
 
 const BLOCKQUOTE_RE = /^(>+\s*)/;
-const ALERT_RE = /^>+\s*\[!(note|tip|important|warning|caution)\]\s*$/i;
+const ALERT_RE = /^\s*>+\s*\[!(note|tip|important|warning|caution|disclaimer)\]\s*$/i;
 const NUMBERED_LIST_RE = /^(\d+\.\s)/;
 const BULLET_LIST_RE = /^([-*]\s)/;
 const DEFINITION_LIST_RE = /^(:\s)/;

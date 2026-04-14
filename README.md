@@ -1,4 +1,4 @@
-# Rewrap Paragraphs in Markdown
+# Rewrap paragraphs in Markdown
 
 Rewrap Markdown paragraphs to the word wrap column setting.
 
@@ -9,8 +9,7 @@ Rewrap Markdown paragraphs to the word wrap column setting.
 - Hard wraps paragraphs to your configured `editor.wordWrapColumn` setting (default: 80 characters).
 - Preserves Markdown links. Links like `[text](url)` are never split across lines, even if they
   exceed the wrap column.
-- Existing indentation of lines, including that of ordered and unordered lists, is applied to
-  wrapped lines.
+- Indenting is preserved.
 
 Only simple Markdown structures are supported, including:
 
@@ -89,9 +88,13 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 
 ## Changelog
 
+### 2.0.2
+
+Fixed rewrapping of alert boxes (admonitions).
+
 ### 2.0.1
 
-Fixed handling of definition lists.
+Fixed rewrapping of definition lists.
 
 ### 2.0.0
 
