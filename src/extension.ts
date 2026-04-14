@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { getParagraphRange } from './vscode-utils';
-import { parseParagraph, hasMultipleListItems, splitListItems, hasMultipleDefinitionListItems, splitDefinitionListItems, isSingleDefinitionListItem, parseSingleDefinitionListItem } from './parser';
+import { parseParagraph, hasMultipleListItems, splitListItems, hasMultipleDefinitionListItems, splitDefinitionListItems, isSingleDefinitionListItem, parseSingleDefinitionListItem, getEffectiveWrapColumn } from './parser';
 import { wrap } from './wrapper';
 import { formatParagraph } from './formatter';
 import { WrapOptions } from './types';
@@ -19,8 +19,9 @@ export function activate(context: vscode.ExtensionContext) {
     }
 
     const config = vscode.workspace.getConfiguration('editor');
-    const wrapColumn = config.get<number>('wordWrapColumn', 80);
     const hardwrapConfig = vscode.workspace.getConfiguration('markdownHardwrap');
+    const configuredWrapColumn = hardwrapConfig.get<number>('wrapColumn', 0);
+    const wrapColumn = configuredWrapColumn > 0 ? configuredWrapColumn : config.get<number>('wordWrapColumn', 80);
     const newLineForEachSentence = hardwrapConfig.get<boolean>('newLineForEachSentence', false);
 
     const document = editor.document;
@@ -38,7 +39,9 @@ export function activate(context: vscode.ExtensionContext) {
       const parsed = parseSingleDefinitionListItem(text);
       if (parsed) {
         const definitionTokens = tokenize(parsed.definitionContent.replace(/\s+/g, ' ').trim());
-        const wrapOptions: WrapOptions = { wrapColumn, newLineForEachSentence };
+        const termParagraph = parseParagraph(parsed.term);
+        const effectiveColumn = Math.max(20, getEffectiveWrapColumn(termParagraph.prefix, wrapColumn));
+        const wrapOptions: WrapOptions = { wrapColumn: effectiveColumn, newLineForEachSentence };
         const wrappedDefinitionLines = wrap(definitionTokens, wrapOptions);
         const wrappedLines = [parsed.term, ': ' + wrappedDefinitionLines[0]];
         for (let i = 1; i < wrappedDefinitionLines.length; i++) {
@@ -47,7 +50,8 @@ export function activate(context: vscode.ExtensionContext) {
         wrappedText = wrappedLines.join('\n');
       } else {
         const paragraph = parseParagraph(text);
-        const wrapOptions: WrapOptions = { wrapColumn, newLineForEachSentence };
+        const effectiveColumn = Math.max(20, getEffectiveWrapColumn(paragraph.prefix, wrapColumn));
+        const wrapOptions: WrapOptions = { wrapColumn: effectiveColumn, newLineForEachSentence };
         const wrappedLines = wrap(paragraph.tokens, wrapOptions);
         wrappedText = formatParagraph(paragraph, wrappedLines);
       }
@@ -55,7 +59,8 @@ export function activate(context: vscode.ExtensionContext) {
       const items = splitDefinitionListItems(text);
       const wrappedItems = items.map(item => {
         const paragraph = parseParagraph(item);
-        const wrapOptions: WrapOptions = { wrapColumn, newLineForEachSentence };
+        const effectiveColumn = Math.max(20, getEffectiveWrapColumn(paragraph.prefix, wrapColumn));
+        const wrapOptions: WrapOptions = { wrapColumn: effectiveColumn, newLineForEachSentence };
         const wrappedLines = wrap(paragraph.tokens, wrapOptions);
         return formatParagraph(paragraph, wrappedLines);
       });
@@ -64,14 +69,16 @@ export function activate(context: vscode.ExtensionContext) {
       const items = splitListItems(text);
       const wrappedItems = items.map(item => {
         const paragraph = parseParagraph(item);
-        const wrapOptions: WrapOptions = { wrapColumn, newLineForEachSentence };
+        const effectiveColumn = Math.max(20, getEffectiveWrapColumn(paragraph.prefix, wrapColumn));
+        const wrapOptions: WrapOptions = { wrapColumn: effectiveColumn, newLineForEachSentence };
         const wrappedLines = wrap(paragraph.tokens, wrapOptions);
         return formatParagraph(paragraph, wrappedLines);
       });
       wrappedText = wrappedItems.join('\n');
     } else {
       const paragraph = parseParagraph(text);
-      const wrapOptions: WrapOptions = { wrapColumn, newLineForEachSentence };
+      const effectiveColumn = Math.max(20, getEffectiveWrapColumn(paragraph.prefix, wrapColumn));
+      const wrapOptions: WrapOptions = { wrapColumn: effectiveColumn, newLineForEachSentence };
       const wrappedLines = wrap(paragraph.tokens, wrapOptions);
       wrappedText = formatParagraph(paragraph, wrappedLines);
     }

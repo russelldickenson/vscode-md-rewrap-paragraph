@@ -27,4 +27,5 @@ export interface Paragraph {
 export interface WrapOptions {
   wrapColumn: number;
   newLineForEachSentence: boolean;
+  effectiveWrapColumn?: number;
 }

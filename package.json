@@ -36,6 +36,11 @@
           "type": "boolean",
           "default": false,
           "description": "Start each sentence on a new line when wrapping paragraphs"
+        },
+        "markdownHardwrap.wrapColumn": {
+          "type": "number",
+          "default": 80,
+          "description": "Column width for wrapping (0 = use editor.wordWrapColumn)"
         }
       }
     }

@@ -52,7 +52,8 @@ quis et veritatis ducimus et eligendi repellat.
 
 ## Configuration
 
-The extension respects your VS Code word wrap column setting:
+By default, paragraphs are rewrapped to the value of the `editor.wordWrapColumn` setting. For
+example:
 
 ```json
 {
@@ -60,7 +61,14 @@ The extension respects your VS Code word wrap column setting:
 }
 ```
 
-You can change this value in your settings to wrap at a different column width.
+To rewrap paragraphs to a different value, set `markdownHardwrap.wrapColumn` to your preferred wrap
+column. For example, with this setting all paragraphs are rewrapped to the 100-column mark.
+
+```json
+{
+  "markdownHardwrap.wrapColumn": 100
+}
+```
 
 ## Keyboard shortcut
 
@@ -89,6 +97,9 @@ To customize the keyboard shortcut, add this to your `keybindings.json`:
 ## Changelog
 
 ### 2.0.2
+
+Added configuration setting `markdownHardwrap.wrapColumn` so that text can be rewrapped to a value
+different to the `editor.wordWrapColumn` setting.
 
 Fixed rewrapping of alert boxes (admonitions).
 

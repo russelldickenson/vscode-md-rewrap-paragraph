@@ -1,4 +1,4 @@
-import { Prefix, Paragraph } from './types';
+import { Prefix, Paragraph, IndentInfo } from './types';
 import { tokenize } from './tokenizer';
 
 const BLOCKQUOTE_RE = /^(>+\s*)/;
@@ -60,7 +60,7 @@ export function parsePrefix(line: string): { prefix: Prefix; remainder: string }
   return { prefix, remainder: remaining };
 }
 
-export function computeIndentInfo(prefix: Prefix): { firstLineIndent: string; subsequentIndent: string } {
+export function computeIndentInfo(prefix: Prefix): IndentInfo {
   const baseIndent = prefix.indent + prefix.blockquote;
 
   if (prefix.listMarker) {
@@ -88,6 +88,11 @@ export function computeIndentInfo(prefix: Prefix): { firstLineIndent: string; su
     firstLineIndent: prefix.indent,
     subsequentIndent: prefix.indent
   };
+}
+
+export function getEffectiveWrapColumn(prefix: Prefix, wrapColumn: number): number {
+  const indentInfo = computeIndentInfo(prefix);
+  return wrapColumn - indentInfo.subsequentIndent.length;
 }
 
 export function parseParagraph(text: string): Paragraph {
