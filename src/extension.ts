@@ -20,7 +20,7 @@ export function activate(context: vscode.ExtensionContext) {
 
     const config = vscode.workspace.getConfiguration('editor');
     const hardwrapConfig = vscode.workspace.getConfiguration('markdownHardwrap');
-    const configuredWrapColumn = hardwrapConfig.get<number>('wrapColumn', 0);
+    const configuredWrapColumn = hardwrapConfig.get<number>('wrapColumn') ?? 0;
     const wrapColumn = configuredWrapColumn > 0 ? configuredWrapColumn : config.get<number>('wordWrapColumn', 80);
     const newLineForEachSentence = hardwrapConfig.get<boolean>('newLineForEachSentence', false);
 
@@ -38,9 +38,8 @@ export function activate(context: vscode.ExtensionContext) {
     if (isSingleDefinitionListItem(text)) {
       const parsed = parseSingleDefinitionListItem(text);
       if (parsed) {
-        const definitionTokens = tokenize(parsed.definitionContent.replace(/\s+/g, ' ').trim());
-        const termParagraph = parseParagraph(parsed.term);
-        const effectiveColumn = Math.max(20, getEffectiveWrapColumn(termParagraph.prefix, wrapColumn));
+        const definitionTokens = tokenize(parsed.definitionContent.replace(/[\s\u00A0]+/g, ' ').trim());
+        const effectiveColumn = Math.max(20, getEffectiveWrapColumn(parsed.definitionPrefix, wrapColumn));
         const wrapOptions: WrapOptions = { wrapColumn: effectiveColumn, newLineForEachSentence };
         const wrappedDefinitionLines = wrap(definitionTokens, wrapOptions);
         const wrappedLines = [parsed.term, ': ' + wrappedDefinitionLines[0]];

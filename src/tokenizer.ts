@@ -1,7 +1,7 @@
 import { Token } from './types';
 
 export function tokenize(content: string): Token[] {
-  content = content.replace(/\s+/g, ' ').trim();
+  content = content.replace(/[\s\u00A0]+/g, ' ').trim();
 
   const tokens: Token[] = [];
   let i = 0;

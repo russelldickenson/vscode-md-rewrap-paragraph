@@ -2,6 +2,7 @@ import { Token, WrapOptions } from './types';
 
 const SENTENCE_END_RE = /[.!?]$/;
 const URL_RE = /^(https?:\/\/|www\.)/i;
+const PUNCTUATION_START_RE = /^[,;:!?.)\]>'"]/;
 
 export function wrap(tokens: Token[], options: WrapOptions): string[] {
   const { wrapColumn, newLineForEachSentence } = options;
@@ -27,7 +28,11 @@ export function wrap(tokens: Token[], options: WrapOptions): string[] {
       const shouldBreakForSentence = newLineForEachSentence && SENTENCE_END_RE.test(token.text);
 
       if (lengthWithToken <= wrapColumn && !shouldBreakForSentence) {
-        currentLine += ' ' + token.text;
+        if (PUNCTUATION_START_RE.test(token.text)) {
+          currentLine += token.text;
+        } else {
+          currentLine += ' ' + token.text;
+        }
       } else if (shouldBreakForSentence) {
         currentLine += ' ' + token.text;
         lines.push(currentLine);

@@ -160,7 +160,7 @@ export function isSingleDefinitionListItem(text: string): boolean {
   return DEFINITION_LIST_RE.test(lines[1].trim());
 }
 
-export function parseSingleDefinitionListItem(text: string): { term: string; definitionContent: string } | null {
+export function parseSingleDefinitionListItem(text: string): { term: string; definitionContent: string; definitionPrefix: Prefix } | null {
   const lines = text.split('\n');
   if (lines.length < 2 || !DEFINITION_LIST_RE.test(lines[1].trim())) {
     return null;
@@ -174,7 +174,9 @@ export function parseSingleDefinitionListItem(text: string): { term: string; def
   const continuationLines = lines.slice(2);
   const allDefinitionLines = [definitionContent, ...continuationLines].join('\n');
 
-  return { term, definitionContent: allDefinitionLines };
+  const { prefix: definitionPrefix } = parsePrefix(definitionLine);
+
+  return { term, definitionContent: allDefinitionLines, definitionPrefix };
 }
 
 export function splitListItems(text: string): string[] {
